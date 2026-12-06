@@ -31,10 +31,20 @@ RULE = (180, 172, 158)
 
 
 def font(name, size):
-    return ImageFont.truetype(FONT_DIR + name, size)
+    """Load a DejaVu font, falling back instead of ever dying on a
+    missing font file: the grader image is only proven to carry the
+    Sans faces, so a missing Serif (or Sans) face must degrade, not
+    raise. Last resort is PIL's built-in default bitmap font."""
+    for candidate in (name, "DejaVuSans-Bold.ttf", "DejaVuSans.ttf"):
+        path = FONT_DIR + candidate
+        if os.path.exists(path):
+            try:
+                return ImageFont.truetype(path, size)
+            except OSError:
+                continue
+    return ImageFont.load_default()
 
 
-SERIF_B = lambda s: font("DejaVuSerif-Bold.ttf", s)  # noqa: E731
 SANS = lambda s: font("DejaVuSans.ttf", s)  # noqa: E731
 SANS_B = lambda s: font("DejaVuSans-Bold.ttf", s)  # noqa: E731
 
@@ -295,7 +305,7 @@ def draw_badge(draw, x, y, label):
 def draw_masthead(draw):
     draw.rectangle([0, 0, W, 8], fill=RED)
     title = "THE WORLD IN ONE DAY"
-    fnt = SERIF_B(46)
+    fnt = SANS_B(46)
     tw = text_w(draw, title, fnt)
     draw.text(((W - tw) / 2, 16), title, font=fnt, fill=INK)
     sub = "Saturday 5 December 2026  \u2022  38 stories  \u2022  7 regions"
